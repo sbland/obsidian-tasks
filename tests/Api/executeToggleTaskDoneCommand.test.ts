@@ -3,7 +3,8 @@
  */
 
 import moment from 'moment';
-import type TasksPlugin from '../../src/main';
+import type { App } from 'obsidian';
+import type { TaskGlobals } from '../../src/TaskGlobals';
 import { tasksApiV1 } from '../../src/Api';
 
 // This needs to be mocked because the API imports TaskModal which extends Obsidian's Modal
@@ -24,7 +25,7 @@ describe('APIv1 - executeToggleTaskDoneCommand', () => {
         jest.useRealTimers();
     });
 
-    const api = tasksApiV1({} as TasksPlugin);
+    const api = tasksApiV1({} as App, {} as TaskGlobals);
 
     // This is a simple smoke test to make sure executeToggleTaskDoneCommand is working. Its core
     // functionality is covered by other tests
