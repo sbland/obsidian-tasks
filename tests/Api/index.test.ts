@@ -1,5 +1,5 @@
 import type { App } from 'obsidian';
-import type TasksPlugin from '../../src/main';
+import type { TaskGlobals } from 'TaskGlobals';
 import type { Task } from '../../src/Task/Task';
 import { createTaskLineModal } from '../../src/Api/createTaskLineModal';
 import { editTaskLineModal } from '../../src/Api/editTaskLineModal';
@@ -18,12 +18,11 @@ describe('definition of public Api', () => {
         const task = jest.fn();
         const app = {} as App; // Mock the app object
         const tasks = [task as Partial<Task>];
-        const mockPlugin = {
+        const mockTaskGlobals = {
             getTasks: () => tasks,
-            app,
-        } as Partial<TasksPlugin> as TasksPlugin;
+        } as Partial<TaskGlobals> as TaskGlobals;
 
-        const publicApi = tasksApiV1(mockPlugin);
+        const publicApi = tasksApiV1(app, mockTaskGlobals);
 
         await publicApi.createTaskLineModal();
         expect(createTaskLineModal).toHaveBeenCalledWith(app, tasks);
@@ -33,13 +32,12 @@ describe('definition of public Api', () => {
         const task = jest.fn();
         const app = {} as App; // Mock the app object
         const tasks = [task as Partial<Task>];
-        const mockPlugin = {
+        const mockTaskGlobals = {
             getTasks: () => tasks,
-            app,
-        } as Partial<TasksPlugin> as TasksPlugin;
+        } as Partial<TaskGlobals> as TaskGlobals;
         const taskLine = '- [ ] Task Name';
 
-        const publicApi = tasksApiV1(mockPlugin);
+        const publicApi = tasksApiV1(app, mockTaskGlobals);
 
         await publicApi.editTaskLineModal(taskLine);
         expect(editTaskLineModal).toHaveBeenCalledWith(app, taskLine, tasks);

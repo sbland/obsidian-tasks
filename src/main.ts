@@ -1,8 +1,8 @@
 import { Plugin, type Reference, getLinkpath } from 'obsidian';
 
-import type { Task } from 'Task/Task';
+import { TaskGlobals } from './TaskGlobals';
 import { i18n, initializeI18n } from './i18n/i18n';
-import { Cache, State } from './Obsidian/Cache';
+import { Cache } from './Obsidian/Cache';
 import { Commands } from './Commands';
 import { GlobalQuery } from './Config/GlobalQuery';
 import { TasksEvents } from './Obsidian/TasksEvents';
@@ -23,14 +23,16 @@ import { LinkResolver } from './Task/LinkResolver';
 
 export default class TasksPlugin extends Plugin {
     private cache: Cache | undefined;
+    public taskGlobals: TaskGlobals | undefined;
     public inlineRenderer: InlineRenderer | undefined;
     public queryRenderer: QueryRenderer | undefined;
 
     get apiV1() {
-        return tasksApiV1(this);
+        return tasksApiV1(this.app, this.taskGlobals!);
     }
 
     async onload() {
+        this.taskGlobals = new TaskGlobals();
         await initializeI18n();
 
         logging.registerConsoleLogger();
@@ -51,7 +53,7 @@ export default class TasksPlugin extends Plugin {
 
         const events = new TasksEvents({ obsidianEvents: this.app.workspace });
 
-        this.addSettingTab(new SettingsTab({ plugin: this, events }));
+        this.addSettingTab(new SettingsTab({ plugin: this, events, taskGlobals: this.taskGlobals }));
 
         initializeFile({
             metadataCache: this.app.metadataCache,
@@ -70,14 +72,14 @@ export default class TasksPlugin extends Plugin {
         });
 
         this.inlineRenderer = new InlineRenderer({ plugin: this, app: this.app });
-        this.queryRenderer = new QueryRenderer({ plugin: this, events });
+        this.queryRenderer = new QueryRenderer({ plugin: this, taskGlobals: this.taskGlobals, events });
 
         // Update types.json.
         this.setObsidianPropertiesTypes();
 
         this.registerEditorExtension(newLivePreviewExtension());
-        this.registerEditorSuggest(new EditorSuggestor(this.app, getSettings(), this));
-        new Commands({ plugin: this });
+        this.registerEditorSuggest(new EditorSuggestor(this.app, getSettings(), this.taskGlobals));
+        new Commands({ taskGlobals: this.taskGlobals, plugin: this });
     }
 
     async loadTaskStatuses() {
@@ -106,21 +108,6 @@ export default class TasksPlugin extends Plugin {
 
     async saveSettings() {
         await this.saveData(getSettings());
-    }
-
-    public getTasks(): Task[] {
-        if (this.cache === undefined) {
-            return [] as Task[];
-        } else {
-            return this.cache.getTasks();
-        }
-    }
-
-    public getState(): State {
-        if (this.cache === undefined) {
-            return State.Cold;
-        }
-        return this.cache.getState();
     }
 
     /**

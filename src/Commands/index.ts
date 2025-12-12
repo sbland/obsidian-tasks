@@ -1,19 +1,21 @@
-import type { App, Editor, MarkdownFileInfo, MarkdownView, TFile, View } from 'obsidian';
-import type TasksPlugin from '../main';
+import type { App, Editor, MarkdownFileInfo, MarkdownView, Plugin, TFile, View } from 'obsidian';
+import type { TaskGlobals } from '../TaskGlobals';
 import { createOrEdit } from './CreateOrEdit';
 
 import { toggleDone } from './ToggleDone';
 import { ensureQueryFileDefaultsInFrontmatter } from './AddQueryFileDefaultsProperties';
 
 export class Commands {
-    private readonly plugin: TasksPlugin;
+    private readonly plugin: Plugin;
+    private readonly taskGlobals: TaskGlobals;
 
     private get app(): App {
         return this.plugin.app;
     }
 
-    constructor({ plugin }: { plugin: TasksPlugin }) {
+    constructor({ plugin, taskGlobals }: { plugin: Plugin; taskGlobals: TaskGlobals }) {
         this.plugin = plugin;
+        this.taskGlobals = taskGlobals;
 
         plugin.addCommand({
             id: 'edit-task',
@@ -21,7 +23,7 @@ export class Commands {
             icon: 'pencil',
             editorCheckCallback: (checking: boolean, editor: Editor, view: MarkdownView | MarkdownFileInfo) => {
                 // TODO Need to explore what happens if a tasks code block is rendered before the Cache has been created.
-                return createOrEdit(checking, editor, view as View, this.app, this.plugin.getTasks());
+                return createOrEdit(checking, editor, view as View, this.app, this.taskGlobals.getTasks());
             },
         });
 

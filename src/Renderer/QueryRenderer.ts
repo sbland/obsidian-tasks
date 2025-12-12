@@ -5,14 +5,15 @@ import {
     type MarkdownPostProcessorContext,
     MarkdownRenderChild,
     MarkdownRenderer,
+    Plugin,
     type TAbstractFile,
     TFile,
     debounce,
 } from 'obsidian';
-import { App } from 'obsidian';
+import type { App } from 'obsidian';
+import type { TaskGlobals } from '../TaskGlobals';
 import { GlobalQuery } from '../Config/GlobalQuery';
 import { getQueryForQueryRenderer } from '../Query/QueryRendererHelper';
-import type TasksPlugin from '../main';
 import type { State } from '../Obsidian/Cache';
 import type { TasksEvents } from '../Obsidian/TasksEvents';
 import { TasksFile } from '../Scripting/TasksFile';
@@ -36,12 +37,12 @@ type RenderParams = { tasks: Task[]; state: State };
  */
 export class QueryRenderer {
     private readonly app: App;
-    private readonly plugin: TasksPlugin;
+    private readonly taskGlobals: TaskGlobals;
     private readonly events: TasksEvents;
 
-    constructor({ plugin, events }: { plugin: TasksPlugin; events: TasksEvents }) {
+    constructor({ taskGlobals, plugin, events }: { taskGlobals: TaskGlobals; plugin: Plugin; events: TasksEvents }) {
         this.app = plugin.app;
-        this.plugin = plugin;
+        this.taskGlobals = taskGlobals;
         this.events = events;
 
         plugin.registerMarkdownCodeBlockProcessor('tasks', (source, el, ctx) => {
@@ -70,7 +71,7 @@ export class QueryRenderer {
 
         const queryRenderChild = new QueryRenderChild({
             app: app,
-            plugin: this.plugin,
+            taskGlobals: this.taskGlobals,
             events: this.events,
             container: element,
             source,
@@ -92,7 +93,7 @@ export class QueryRenderer {
  */
 class QueryRenderChild extends MarkdownRenderChild {
     private readonly app: App;
-    private readonly plugin: TasksPlugin;
+    private readonly taskGlobals: TaskGlobals;
     private readonly events: TasksEvents;
 
     private renderEventRef: EventRef | undefined;
@@ -107,14 +108,14 @@ class QueryRenderChild extends MarkdownRenderChild {
 
     constructor({
         app,
-        plugin,
+        taskGlobals,
         events,
         container,
         source,
         tasksFile,
     }: {
         app: App;
-        plugin: TasksPlugin;
+        taskGlobals: TaskGlobals;
         events: TasksEvents;
         container: HTMLElement;
         source: string;
@@ -133,7 +134,7 @@ class QueryRenderChild extends MarkdownRenderChild {
             this.app,
             TaskLineRenderer.obsidianMarkdownRenderer,
             {
-                allTasks: () => this.plugin.getTasks(),
+                allTasks: () => this.taskGlobals.getTasks(),
                 allMarkdownFiles: () => this.app.vault.getMarkdownFiles(),
                 backlinksClickHandler: createBacklinksClickHandler(this.app),
                 backlinksMousedownHandler: createBacklinksMousedownHandler(this.app),
@@ -143,7 +144,7 @@ class QueryRenderChild extends MarkdownRenderChild {
 
         this.queryResultsRenderer.query.debug('[render] QueryRenderChild.constructor() entered');
 
-        this.plugin = plugin;
+        this.taskGlobals = taskGlobals;
         this.events = events;
 
         this.debouncedRenderFn = debounce((params: RenderParams) => this.render(params), 300, true);
@@ -212,7 +213,7 @@ class QueryRenderChild extends MarkdownRenderChild {
             );
             if (this.isCacheChangedSinceLastRedraw) {
                 this.queryResultsRenderer.query.debug('[render][observer] ... updating search results');
-                this.render({ tasks: this.plugin.getTasks(), state: this.plugin.getState() })
+                this.render({ tasks: this.taskGlobals.getTasks(), state: this.taskGlobals.getState() })
                     .then()
                     .catch((e) => console.error(e));
             }
@@ -335,6 +336,6 @@ class QueryRenderChild extends MarkdownRenderChild {
     private rereadQueryFromFile() {
         this.queryResultsRenderer.rereadQueryFromFile();
         this.isCacheChangedSinceLastRedraw = true;
-        this.debouncedRender({ tasks: this.plugin.getTasks(), state: this.plugin.getState() });
+        this.debouncedRender({ tasks: this.taskGlobals.getTasks(), state: this.taskGlobals.getState() });
     }
 }

@@ -1,6 +1,6 @@
 import { App, Editor, EditorSuggest, MarkdownView, Notice, TFile, editorInfoField } from 'obsidian';
 import type { EditorPosition, EditorSuggestContext, EditorSuggestTriggerInfo } from 'obsidian';
-import type TasksPlugin from 'main';
+import type { TaskGlobals } from '../TaskGlobals';
 import { ensureTaskHasId } from '../Task/TaskDependency';
 import { replaceTaskWithTasks } from '../Obsidian/File';
 import { type Settings, getUserSelectedTaskFormat } from '../Config/Settings';
@@ -22,12 +22,12 @@ function showError(message: string) {
 
 export class EditorSuggestor extends EditorSuggest<SuggestInfoWithContext> {
     private settings: Settings;
-    private plugin: TasksPlugin;
+    private taskGlobals: TaskGlobals;
 
-    constructor(app: App, settings: Settings, plugin: TasksPlugin) {
+    constructor(app: App, settings: Settings, taskGlobals: TaskGlobals) {
         super(app);
         this.settings = settings;
-        this.plugin = plugin;
+        this.taskGlobals = taskGlobals;
 
         // EditorSuggestor swallows tabs while the suggestor popup is open
         // This is a hack to support indenting while popup is open
@@ -86,7 +86,7 @@ export class EditorSuggestor extends EditorSuggest<SuggestInfoWithContext> {
 
     private grabSuggestions(editor: Editor, file: TFile, line: string) {
         const currentCursor = editor.getCursor();
-        const allTasks = this.plugin.getTasks();
+        const allTasks = this.taskGlobals.getTasks();
 
         const taskToSuggestFor = allTasks.find(
             (task) => task.taskLocation.path == file.path && task.taskLocation.lineNumber == currentCursor.line,
@@ -140,7 +140,7 @@ export class EditorSuggestor extends EditorSuggest<SuggestInfoWithContext> {
         if (value.taskItDependsOn != null) {
             const newTask = ensureTaskHasId(
                 value.taskItDependsOn,
-                this.plugin.getTasks().map((task) => task.id),
+                this.taskGlobals.getTasks().map((task) => task.id),
             );
             value.appendText += ` ${newTask.id}`;
 

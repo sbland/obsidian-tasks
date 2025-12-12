@@ -1,5 +1,6 @@
 import { Notice, PluginSettingTab, Setting, debounce } from 'obsidian';
 import { StatusConfiguration, StatusType } from '../Statuses/StatusConfiguration';
+import type { TaskGlobals } from '../TaskGlobals';
 import type TasksPlugin from '../main';
 import { StatusRegistry } from '../Statuses/StatusRegistry';
 import { Status } from '../Statuses/Status';
@@ -33,13 +34,23 @@ export class SettingsTab extends PluginSettingTab {
     };
 
     private readonly plugin: TasksPlugin;
+    private readonly taskGlobals: TaskGlobals;
     private readonly presetsSettingsUI;
     private readonly events: TasksEvents;
 
-    constructor({ plugin, events }: { plugin: TasksPlugin; events: TasksEvents }) {
+    constructor({
+        plugin,
+        events,
+        taskGlobals,
+    }: {
+        plugin: TasksPlugin;
+        events: TasksEvents;
+        taskGlobals: TaskGlobals;
+    }) {
         super(plugin.app, plugin);
 
         this.plugin = plugin;
+        this.taskGlobals = taskGlobals;
         this.presetsSettingsUI = new PresetsSettingsUI(plugin, events);
         this.events = events;
     }
@@ -803,7 +814,7 @@ export class SettingsTab extends PluginSettingTab {
                 .setButtonText(i18n.t('settings.statuses.customStatuses.buttons.addAllUnknown.name'))
                 .setCta()
                 .onClick(async () => {
-                    const tasks = this.plugin.getTasks();
+                    const tasks = this.taskGlobals.getTasks();
                     const allStatuses = tasks!.map((task) => {
                         return task.status;
                     });

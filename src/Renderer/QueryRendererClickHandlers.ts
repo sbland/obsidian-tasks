@@ -1,9 +1,9 @@
-import { App, Keymap } from 'obsidian';
+import { type App, Keymap } from 'obsidian';
 import { getTaskLineAndFile, replaceTaskWithTasks } from '../Obsidian/File';
 import { TaskModal } from '../Obsidian/TaskModal';
 import { DateFallback } from '../DateTime/DateFallback';
 import type { Task } from '../Task/Task';
-import { type BacklinksEventHandler, type EditButtonClickHandler } from './QueryResultsRenderer';
+import type { BacklinksEventHandler, EditButtonClickHandler } from './QueryResultsRenderer';
 
 export function createEditTaskPencilClickHandler(app: App): EditButtonClickHandler {
     return function editTaskPencilClickHandler(event: MouseEvent, task: Task, allTasks: Task[]) {
@@ -16,7 +16,7 @@ export function createEditTaskPencilClickHandler(app: App): EditButtonClickHandl
             });
         };
 
-        // Need to create a new instance every time, as cursor/task can change.
+        // Need to create anew instance every time, as cursor/task can change.
         const taskModal = new TaskModal({
             app,
             task,
